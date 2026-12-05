@@ -1,0 +1,245 @@
+use crossterm::event::{self, Event, KeyCode};
+use ratatui::{
+    Terminal, backend::CrosstermBackend, buffer::Buffer, layout::Rect, style::Color::{self,  White}, widgets::{Block, Borders, Widget},
+};
+use rand::Rng;
+use std::{io::{self}};
+
+
+
+/* 
+struct struktury {
+    vyska : u16,
+    sirka : u16,
+    spacing : u16,
+    entry : u8,
+    path: String,
+    
+}
+    */
+struct App {
+    x: u16,
+    y: u16,
+    exit: bool,
+    zdi:Vec<(u16,u16,char)>
+}
+struct MovableChar {
+    x: u16,
+    y: u16,
+    sirka:u16,
+    vyska:u16,
+    door:(bool,bool,bool,bool),
+    hall_len:(u16,u16,u16,u16)
+}
+impl App {
+    fn zapis(&self, mov: &MovableChar) -> Vec<(u16,u16, char)> {
+        let mut v: Vec<(u16,u16,char)> = Vec::new();
+        if mov.door.0 {
+            for i in 1..((mov.sirka / 2) - 1) {
+                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+            }
+            for i in ((mov.sirka/2)+2) .. mov.sirka {
+                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+            }
+            for i in 1..mov.hall_len.0 {
+                v.push(((mov.sirka/2)-2 + mov.x + self.x, self.y + mov.y - i, '#'));
+                v.push(((mov.sirka/2)+2 + mov.x + self.x, self.y + mov.y - i, '#'));
+            }
+        }
+        else {
+            for i in 1..mov.sirka {
+                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+            }
+        }
+        if mov.door.1 {
+            for i in 0..((mov.vyska/2)) {
+                v.push((mov.sirka + self.x + mov.x, i + self.y + mov.y , '#'));
+
+            }
+            for i in ((mov.vyska/2)+2)..mov.vyska {
+                v.push((mov.sirka + self.x + mov.x, i + self.y + mov.y, '#'));
+            }
+            for i in 1..mov.hall_len.1 {
+                v.push((mov.sirka + self.x + mov.x+ i, (mov.vyska/2 -1) + mov.y + self.y  , '#'));
+                v.push((mov.sirka + self.x + mov.x+i, (mov.vyska/2) + mov.y + self.y + 2, '#'));
+            }
+        }
+        else {
+            for i in 0..mov.vyska {
+                v.push((mov.sirka + self.x + mov.x, i + self.y + mov.y, '#'));
+            }
+        }
+        if mov.door.2 {
+            for i in 1..((mov.sirka / 2)-1) {
+                v.push((i + mov.x + self.x, self.y + mov.y + mov.vyska, '#'));
+            }
+            for i in ((mov.sirka/2)+2)..mov.sirka {
+                v.push((i + mov.x + self.x, self.y + mov.y + mov.vyska, '#'));
+            }
+            for i in 1..mov.hall_len.2 {
+                v.push(((mov.sirka/2)-2 + mov.x + self.x, self.y + mov.y + i + mov.vyska, '#'));
+                v.push(((mov.sirka/2)+2 + mov.x + self.x, self.y + mov.y + i + mov.vyska, '#'));
+            }
+        }
+        else {
+            for i in 0..mov.sirka+1 {
+                v.push((i + self.x + mov.x, mov.vyska + self.y + mov.y, '#'));
+            }
+        }
+        if mov.door.3 {
+            for i in 0..((mov.vyska/2)) {
+                v.push((self.x + mov.x, i + self.y + mov.y , '#'));
+
+            }
+            for i in ((mov.vyska/2)+2)..mov.vyska {
+                v.push((self.x + mov.x, i + self.y + mov.y, '#'));
+            }
+            for i in 1..mov.hall_len.3 {
+                v.push((self.x + mov.x- i, (mov.vyska/2 -1) + mov.y + self.y  , '#'));
+                v.push((self.x + mov.x- i, (mov.vyska/2) + mov.y + self.y + 2, '#'));
+            }
+        }
+        else {
+            for i in 0..mov.vyska {
+                v.push((self.x + mov.x, i + self.y + mov.y, '#'));
+            }
+        }
+
+
+        return v;
+
+        // for i in 1..mov.sirka {
+        //     v.push((i + self.x + mov.x, self.y + mov.y, '#'));          //radky
+        //     v.push((i + self.x + mov.x, mov.vyska + self.y + mov.y, '#'));
+        // }
+        // for i in 0..mov.vyska + 1  {
+        //     v.push((self.x + mov.x, i + self.y + mov.y, '#'));          //sloupce
+        //     v.push((mov.sirka + self.x + mov.x, i + self.y + mov.y, '#'));
+        // }
+        // return v;
+
+    }
+    
+}
+
+
+impl<'a> Widget for &'a App {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        for &(x, y, ch) in &self.zdi {
+            let target_x = area.x + x;
+            let target_y = area.y + y;
+
+            if target_x < area.right() && target_y < area.bottom() {
+                buf[(target_x, target_y)]
+                    .set_char(ch)
+                    .set_fg(Color::White);
+
+            }
+            if 106 < area.right() && 23 < area.bottom() {
+                buf[(106, 23)]
+                    .set_char('X')
+                    .set_fg(White);
+        }
+        }
+    }
+}
+fn main() -> Result<(), io::Error> {
+    println!("{}",generace());
+    crossterm::terminal::enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    crossterm::execute!(stdout, crossterm::terminal::EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+    let mut struktury :Vec<MovableChar> = vec![MovableChar{
+        x:0,
+        y:0,
+        sirka:21,
+        vyska:7,
+        door:(false,true,false,false),
+        hall_len:(0,rand::thread_rng().gen_range(5..=40),rand::thread_rng().gen_range(5..=40),0)
+    }];
+    
+    let mut app = App { x: 95, y: 19, exit: false ,zdi:Vec::new()};
+    while !app.exit {
+        terminal.draw(|f| {
+            let size = f.area();
+            let block = Block::default()
+                .title(" Pohyb X (šipky, Q pro ukončení) ")
+                .borders(Borders::ALL);
+            //struktury.push(gen_a_check(&struktury));
+            for i in 0..struktury.len() {
+                let body= app.zapis(&struktury[i]);
+                let mut mezi =Vec::new();
+                for i in 0..body.len() {
+                    mezi.push(body[i]);
+                
+                    } 
+                    app.zdi = mezi
+                }
+                
+            let inner_area = block.inner(size);
+            f.render_widget(block, size);
+            f.render_widget(&app, inner_area);
+        })?;
+
+        if event::poll(std::time::Duration::from_millis(16))? {
+            if let Event::Key(key) = event::read()? {
+                match key.code {
+                    KeyCode::Char('q') => app.exit = true,
+                    KeyCode::Left => if !app.zdi.contains(&(104,22,'#')) {
+                    app.x = app.x.saturating_add(1)},
+                    KeyCode::Right => if !app.zdi.contains(&(106,22,'#')){
+                        app.x = app.x.saturating_sub(1)
+                    }
+                    KeyCode::Up => app.y = if !app.zdi.contains(&(105,21,'#')) {
+                    app.y.saturating_add(1)}
+                    else {
+                        app.y
+                    },
+                    KeyCode::Down => if !app.zdi.contains(&(105, 23, '#')){
+                        app.y = app.y.saturating_sub(1);
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    crossterm::terminal::disable_raw_mode()?;
+    crossterm::execute!(
+        terminal.backend_mut(),
+        crossterm::terminal::LeaveAlternateScreen
+    )?;
+    terminal.show_cursor()?;
+
+    Ok(())
+}
+fn generace() -> u32 {
+    let dvere :u32 = rand::thread_rng().gen_range(1..=4);
+    return dvere;
+}
+// fn gen_a_check(apk:&Vec<MovableChar>) -> MovableChar {   
+//     for i in 0..apk.len() {
+//         for j in 0..4 {
+//             if !apk[i].door_use.j {
+//                 if j == 1 {
+//                     let plus_mov_x = apk[i].sirka + apk[i].hall_len.1;
+//                     let up_door:bool;
+//                     if apk[i].y > 20 {
+//                         up_door = true
+//                     }
+//                     else {
+//                         up_door= false
+//                     }
+//                     let door_:(bool,bool,bool,bool) = (up_door, rand::random(),rand::random(),true);
+//                     let door_use_:(bool,bool,bool,bool) = (false,false,false,true);
+//                     let vyska = rand::thread_rng().gen_range(1..=30);
+//                     let plus_mov_y: = (vyska/2 -1) - (apk[i].vyska -1);
+
+
+//                 }
+//             }
+//         }
+//     }
+//     ;
+// }
