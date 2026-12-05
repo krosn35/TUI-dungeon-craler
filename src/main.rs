@@ -33,6 +33,16 @@ struct MovableChar {
     door_use: (bool, bool, bool, bool),
 }
 
+impl MovableChar {
+    // (x1, y1, x2, y2) včetně chodeb u existujících dveří
+    fn bounds(&self) -> (i16, i16, i16, i16) {
+        let x1 = self.x - if self.door.3 { self.hall_len.3 } else { 0 };
+        let x2 = self.x + self.sirka + if self.door.1 { self.hall_len.1 } else { 0 };
+        let y1 = self.y - if self.door.0 { self.hall_len.0 } else { 0 };
+        let y2 = self.y + self.vyska + if self.door.2 { self.hall_len.2 } else { 0 };
+        (x1, y1, x2, y2)
+    }
+}
 
 
 impl App {
@@ -165,10 +175,19 @@ fn main() -> Result<(), io::Error> {
         hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), 0),
         door_use: (false, false, false, false),
     }];
-    for _ in 0..13 {
-    if let Some(nova) = gen_a_check(&mut struktury) {
-        struktury.push(nova);
+    let mut pokusy = 0;
+    while struktury.len() < 30 && pokusy < 500 {
+        pokusy += 1;
+        if let Some(nova) = gen_a_check(&mut struktury) {
+            struktury.push(nova);
+        }
+
     }
+    for s in struktury.iter_mut() {
+    if !s.door_use.0 { s.door.0 = false; }
+    if !s.door_use.1 { s.door.1 = false; }
+    if !s.door_use.2 { s.door.2 = false; }
+    if !s.door_use.3 { s.door.3 = false; }
 }
     let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() };
     while !app.exit {
@@ -248,58 +267,82 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
     let vyska: i16 = rng.gen_range(7..=30);
     let sirka: i16 = rng.gen_range(9..=60);
 
-
     let r = |rng: &mut rand::rngs::ThreadRng| rng.gen_bool(0.5);
 
-    for p in apk.iter_mut() {
+    for i in 0..apk.len() {
+        // kopie hodnot rodiče, ať nedržíme výpůjčku na apk
+        let (px, py, ps, pv) = (apk[i].x, apk[i].y, apk[i].sirka, apk[i].vyska);
+        let door = apk[i].door;
+        let door_use = apk[i].door_use;
+        let hl = apk[i].hall_len;
+
         // nahoru
-        if p.door.0 && !p.door_use.0 {
-            p.door_use.0 = true;
-            return Some(MovableChar {
-                x: p.x + p.sirka / 2 - sirka / 2,
-                y: p.y - p.hall_len.0 - vyska,
+        if door.0 && !door_use.0 {
+            let nova = MovableChar {
+                x: px + ps / 2 - sirka / 2,
+                y: py - hl.0 - vyska,
                 sirka, vyska,
                 door: (r(&mut rng), r(&mut rng), true, r(&mut rng)),
-                hall_len: (rng.gen_range(5..=40),rng.gen_range(5..=40),0,rng.gen_range(5..=40)),
+                hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), 0, rng.gen_range(5..=40)),
                 door_use: (false, false, true, false),
-            });
+            };
+            if !apk.iter().any(|o| kolize(o, &nova)) {
+                apk[i].door_use.0 = true;
+                return Some(nova);
+            }
         }
         // doprava
-        if p.door.1 && !p.door_use.1 {
-            p.door_use.1 = true;
-            return Some(MovableChar {
-                x: p.x + p.sirka + p.hall_len.1,
-                y: p.y + p.vyska / 2 - vyska / 2,
+        if door.1 && !door_use.1 {
+            let nova = MovableChar {
+                x: px + ps + hl.1,
+                y: py + pv / 2 - vyska / 2,
                 sirka, vyska,
                 door: (r(&mut rng), r(&mut rng), r(&mut rng), true),
-                hall_len: (rng.gen_range(5..=40),rng.gen_range(5..=40),rng.gen_range(5..=40),0),
+                hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40), 0),
                 door_use: (false, false, false, true),
-            });
+            };
+            if !apk.iter().any(|o| kolize(o, &nova)) {
+                apk[i].door_use.1 = true;
+                return Some(nova);
+            }
         }
         // dolů
-        if p.door.2 && !p.door_use.2 {
-            p.door_use.2 = true;
-            return Some(MovableChar {
-                x: p.x + p.sirka / 2 - sirka / 2,
-                y: p.y + p.vyska + p.hall_len.2,
+        if door.2 && !door_use.2 {
+            let nova = MovableChar {
+                x: px + ps / 2 - sirka / 2,
+                y: py + pv + hl.2,
                 sirka, vyska,
                 door: (true, r(&mut rng), r(&mut rng), r(&mut rng)),
-                hall_len: (0,rng.gen_range(5..=40),rng.gen_range(5..=40),rng.gen_range(5..=40)),
+                hall_len: (0, rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (true, false, false, false),
-            });
+            };
+            if !apk.iter().any(|o| kolize(o, &nova)) {
+                apk[i].door_use.2 = true;
+                return Some(nova);
+            }
         }
         // doleva
-        if p.door.3 && !p.door_use.3 {
-            p.door_use.3 = true;
-            return Some(MovableChar {
-                x: p.x - p.hall_len.3 - sirka,
-                y: p.y + p.vyska / 2 - vyska / 2,
+        if door.3 && !door_use.3 {
+            let nova = MovableChar {
+                x: px - hl.3 - sirka,
+                y: py + pv / 2 - vyska / 2,
                 sirka, vyska,
                 door: (r(&mut rng), true, r(&mut rng), r(&mut rng)),
-                hall_len: (rng.gen_range(5..=40),0,rng.gen_range(5..=40),rng.gen_range(5..=40)),
+                hall_len: (rng.gen_range(5..=40), 0, rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (false, true, false, false),
-            });
+            };
+            if !apk.iter().any(|o| kolize(o, &nova)) {
+                apk[i].door_use.3 = true;
+                return Some(nova);
+            }
         }
     }
     None
 }
+fn kolize(a: &MovableChar, b: &MovableChar) -> bool {
+    let (ax1, ay1, ax2, ay2) = a.bounds();
+    let (bx1, by1, bx2, by2) = b.bounds();
+    // ostré nerovnosti: dotyk (rodič + konec jeho chodby) se nepočítá jako kolize
+    ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2
+}
+
