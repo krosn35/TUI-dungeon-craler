@@ -2,7 +2,7 @@ use crossterm::event::{self, Event, KeyCode};
 use ratatui::{
     Terminal, backend::CrosstermBackend, buffer::Buffer, layout::Rect, style::Color::{self, White}, widgets::{Block, Borders, Widget},
 };
-use rand::Rng;
+use rand::{Rng, random};
 use std::{io::{self}};
 
 /*
@@ -32,6 +32,8 @@ struct MovableChar {
     hall_len: (i16, i16, i16, i16),
     door_use: (bool, bool, bool, bool),
 }
+
+
 
 impl App {
     fn zapis(&self, mov: &MovableChar) -> Vec<(i16, i16, char)> {
@@ -163,10 +165,11 @@ fn main() -> Result<(), io::Error> {
         hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), 0),
         door_use: (false, false, false, false),
     }];
-    for _i in 0..5 {
-        let nova = gen_a_check(&struktury);
+    for _ in 0..13 {
+    if let Some(nova) = gen_a_check(&mut struktury) {
         struktury.push(nova);
     }
+}
     let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() };
     while !app.exit {
             app.zdi.clear();
@@ -240,33 +243,63 @@ fn main() -> Result<(), io::Error> {
     Ok(())
 }
 
-fn gen_a_check(apk: &Vec<MovableChar>) -> MovableChar {
-    let nahodna_vyska = rand::thread_rng().gen_range(1..=30);
-    let nahodna_sirka = rand::thread_rng().gen_range(1..=60);
+fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
+    let mut rng = rand::thread_rng();
+    let vyska: i16 = rng.gen_range(7..=30);
+    let sirka: i16 = rng.gen_range(9..=60);
 
-    let mut mov_y = 0;
-    let mut mov_x = 0;
 
-    for i in 0..apk.len() {
-        if !apk[i].door_use.0 {
-            mov_y = apk[i].y - apk[i].hall_len.0 - nahodna_vyska;
-            mov_x = (apk[i].sirka / 2) - 1 - ((nahodna_sirka / 2) - 1);
+    let r = |rng: &mut rand::rngs::ThreadRng| rng.gen_bool(0.5);
+
+    for p in apk.iter_mut() {
+        // nahoru
+        if p.door.0 && !p.door_use.0 {
+            p.door_use.0 = true;
+            return Some(MovableChar {
+                x: p.x + p.sirka / 2 - sirka / 2,
+                y: p.y - p.hall_len.0 - vyska,
+                sirka, vyska,
+                door: (r(&mut rng), r(&mut rng), true, r(&mut rng)),
+                hall_len: (rng.gen_range(5..=40),rng.gen_range(5..=40),0,rng.gen_range(5..=40)),
+                door_use: (false, false, true, false),
+            });
         }
-    
+        // doprava
+        if p.door.1 && !p.door_use.1 {
+            p.door_use.1 = true;
+            return Some(MovableChar {
+                x: p.x + p.sirka + p.hall_len.1,
+                y: p.y + p.vyska / 2 - vyska / 2,
+                sirka, vyska,
+                door: (r(&mut rng), r(&mut rng), r(&mut rng), true),
+                hall_len: (rng.gen_range(5..=40),rng.gen_range(5..=40),rng.gen_range(5..=40),0),
+                door_use: (false, false, false, true),
+            });
+        }
+        // dolů
+        if p.door.2 && !p.door_use.2 {
+            p.door_use.2 = true;
+            return Some(MovableChar {
+                x: p.x + p.sirka / 2 - sirka / 2,
+                y: p.y + p.vyska + p.hall_len.2,
+                sirka, vyska,
+                door: (true, r(&mut rng), r(&mut rng), r(&mut rng)),
+                hall_len: (0,rng.gen_range(5..=40),rng.gen_range(5..=40),rng.gen_range(5..=40)),
+                door_use: (true, false, false, false),
+            });
+        }
+        // doleva
+        if p.door.3 && !p.door_use.3 {
+            p.door_use.3 = true;
+            return Some(MovableChar {
+                x: p.x - p.hall_len.3 - sirka,
+                y: p.y + p.vyska / 2 - vyska / 2,
+                sirka, vyska,
+                door: (r(&mut rng), true, r(&mut rng), r(&mut rng)),
+                hall_len: (rng.gen_range(5..=40),0,rng.gen_range(5..=40),rng.gen_range(5..=40)),
+                door_use: (false, true, false, false),
+            });
+        }
     }
-
-    MovableChar {
-        x: mov_x,
-        y: mov_y,
-        sirka: nahodna_sirka,
-        vyska: nahodna_vyska,
-        door: (rand::random(), rand::random(), true, rand::random()),
-        hall_len: (
-            rand::thread_rng().gen_range(5..=40),
-            rand::thread_rng().gen_range(5..=40),
-            0,
-            rand::thread_rng().gen_range(5..=40),
-        ),
-        door_use: (false, false, true, false),
-    }
+    None
 }
