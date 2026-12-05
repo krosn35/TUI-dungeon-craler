@@ -29,26 +29,35 @@ struct MovableChar {
     sirka:u16,
     vyska:u16,
     door:(bool,bool,bool,bool),
-    hall_len:(u16,u16,u16,u16)
+    hall_len:(u16,u16,u16,u16),
+    door_use:(bool,bool,bool,bool)
 }
 impl App {
     fn zapis(&self, mov: &MovableChar) -> Vec<(u16,u16, char)> {
         let mut v: Vec<(u16,u16,char)> = Vec::new();
         if mov.door.0 {
             for i in 1..((mov.sirka / 2) - 1) {
-                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+                if i + self.x + mov.x > 0 && self.y + mov.y > 0 {
+                    v.push((i + self.x + mov.x, self.y + mov.y, '#'))
+                }
             }
             for i in ((mov.sirka/2)+2) .. mov.sirka {
-                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+                if i + self.x + mov.x > 0 && self.y + mov.y > 0 {
+                    v.push((i + self.x + mov.x, self.y + mov.y, '#'))
+                }
             }
             for i in 1..mov.hall_len.0 {
-                v.push(((mov.sirka/2)-2 + mov.x + self.x, self.y + mov.y - i, '#'));
-                v.push(((mov.sirka/2)+2 + mov.x + self.x, self.y + mov.y - i, '#'));
+                if (mov.sirka/2)-2 + mov.x + self.x > 0 &&  self.y + mov.y - i > 0 {
+                    v.push(((mov.sirka/2)-2 + mov.x + self.x, self.y + mov.y - i, '#'));
+                    v.push(((mov.sirka/2)+2 + mov.x + self.x, self.y + mov.y - i, '#'))
+                }
             }
         }
         else {
             for i in 1..mov.sirka {
-                v.push((i + self.x + mov.x, self.y + mov.y, '#'));
+                if i + self.x + mov.x > 0 && self.y + mov.y > 0 {
+                    v.push((i + self.x + mov.x, self.y + mov.y, '#'))
+                }
             }
         }
         if mov.door.1 {
@@ -156,7 +165,8 @@ fn main() -> Result<(), io::Error> {
         sirka:21,
         vyska:7,
         door:(false,true,false,false),
-        hall_len:(0,rand::thread_rng().gen_range(5..=40),rand::thread_rng().gen_range(5..=40),0)
+        hall_len:(0,rand::thread_rng().gen_range(5..=40),rand::thread_rng().gen_range(5..=40),0),
+        door_use:(false,false,false,false)
     }];
     
     let mut app = App { x: 95, y: 19, exit: false ,zdi:Vec::new()};
@@ -166,7 +176,7 @@ fn main() -> Result<(), io::Error> {
             let block = Block::default()
                 .title(" Pohyb X (šipky, Q pro ukončení) ")
                 .borders(Borders::ALL);
-            //struktury.push(gen_a_check(&struktury));
+            struktury.push(gen_a_check(&struktury));
             for i in 0..struktury.len() {
                 let body= app.zapis(&struktury[i]);
                 let mut mezi =Vec::new();
@@ -218,28 +228,33 @@ fn generace() -> u32 {
     let dvere :u32 = rand::thread_rng().gen_range(1..=4);
     return dvere;
 }
-// fn gen_a_check(apk:&Vec<MovableChar>) -> MovableChar {   
-//     for i in 0..apk.len() {
-//         for j in 0..4 {
-//             if !apk[i].door_use.j {
-//                 if j == 1 {
-//                     let plus_mov_x = apk[i].sirka + apk[i].hall_len.1;
-//                     let up_door:bool;
-//                     if apk[i].y > 20 {
-//                         up_door = true
-//                     }
-//                     else {
-//                         up_door= false
-//                     }
-//                     let door_:(bool,bool,bool,bool) = (up_door, rand::random(),rand::random(),true);
-//                     let door_use_:(bool,bool,bool,bool) = (false,false,false,true);
-//                     let vyska = rand::thread_rng().gen_range(1..=30);
-//                     let plus_mov_y: = (vyska/2 -1) - (apk[i].vyska -1);
-
-
-//                 }
-//             }
-//         }
-//     }
-//     ;
-// }
+fn gen_a_check(apk: &Vec<MovableChar>) -> MovableChar {  
+    let nahodna_vyska = rand::thread_rng().gen_range(1..=30);
+    let nahodna_sirka = rand::thread_rng().gen_range(1..=60);
+    
+    let mut mov_y = 0; 
+    let mut mov_x = 0;
+    
+    for i in 0..apk.len() {
+        if !apk[i].door_use.0 {
+            mov_y = apk[i].y - apk[i].hall_len.0 - nahodna_vyska;
+            mov_x = (apk[i].sirka / 2) - 1 - ((nahodna_sirka / 2) - 1);
+            
+        }
+    }
+    
+    MovableChar { 
+        x: mov_x, 
+        y: mov_y, 
+        sirka: nahodna_sirka, 
+        vyska: nahodna_vyska, 
+        door: (rand::random(), rand::random(), true, rand::random()), 
+        hall_len: (
+            rand::thread_rng().gen_range(5..=40),
+            rand::thread_rng().gen_range(5..=40),
+            0,
+            rand::thread_rng().gen_range(5..=40)
+        ), 
+        door_use: (false, false, true, false) 
+    }    
+}
