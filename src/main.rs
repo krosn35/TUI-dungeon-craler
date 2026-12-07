@@ -2,7 +2,7 @@ use crossterm::event::{self, Event, KeyCode};
 use ratatui::{
     Terminal, backend::CrosstermBackend, buffer::Buffer, layout::Rect, style::Color::{self, White}, widgets::{Block, Borders, Widget},
 };
-use rand::{Rng, random};
+use rand::{Rng};
 use std::{io::{self}};
 
 /*
@@ -21,6 +21,7 @@ struct App {
     y: i16,
     exit: bool,
     zdi: Vec<(i16, i16, char)>,
+    last_input: String,
 }
 
 struct MovableChar {
@@ -150,12 +151,13 @@ impl<'a> Widget for &'a App {
                     .set_char(ch)
                     .set_fg(Color::White);
             }
+
+        }
             if 106 < area.right() && 23 < area.bottom() {
                 buf[(106, 23)]
                     .set_char('X')
                     .set_fg(White);
             }
-        }
     }
 }
 
@@ -176,7 +178,7 @@ fn main() -> Result<(), io::Error> {
         door_use: (false, false, false, false),
     }];
     let mut pokusy = 0;
-    while struktury.len() < 30 && pokusy < 500 {
+    while struktury.len() < 50 && pokusy < 500 {
         pokusy += 1;
         if let Some(nova) = gen_a_check(&mut struktury) {
             struktury.push(nova);
@@ -189,7 +191,7 @@ fn main() -> Result<(), io::Error> {
     if !s.door_use.2 { s.door.2 = false; }
     if !s.door_use.3 { s.door.3 = false; }
 }
-    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() };
+    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:String::from("Up")};
     while !app.exit {
             app.zdi.clear();
         for s in &struktury {
@@ -226,24 +228,26 @@ fn main() -> Result<(), io::Error> {
                     KeyCode::Char('q') => app.exit = true,
                     KeyCode::Left => {
                         if !app.zdi.contains(&(104, 22, '#')) {
-                            app.x = app.x.saturating_add(1)
+                            app.x = app.x.saturating_add(1);
+                            app.last_input = String::from("left")
                         }
                     }
                     KeyCode::Right => {
                         if !app.zdi.contains(&(106, 22, '#')) {
-                            app.x = app.x.saturating_sub(1)
+                            app.x = app.x.saturating_sub(1);
+                            app.last_input = String::from("right")
                         }
                     }
                     KeyCode::Up => {
-                        app.y = if !app.zdi.contains(&(105, 21, '#')) {
-                            app.y.saturating_add(1)
-                        } else {
-                            app.y
+                        if !app.zdi.contains(&(105, 21, '#')) {
+                            app.y = app.y.saturating_add(1);
+                            app.last_input = String::from("up")
                         }
                     }
                     KeyCode::Down => {
                         if !app.zdi.contains(&(105, 23, '#')) {
                             app.y = app.y.saturating_sub(1);
+                            app.last_input = String::from("down")
                         }
                     }
                     _ => {}
