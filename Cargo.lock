@@ -946,15 +946,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "project_rust"
-version = "0.1.0"
-dependencies = [
- "crossterm",
- "rand",
- "ratatui",
-]
-
-[[package]]
 name = "psm"
 version = "0.1.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1511,6 +1502,15 @@ name = "time-core"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
+
+[[package]]
+name = "tui-dungeon-craler"
+version = "0.1.0"
+dependencies = [
+ "crossterm",
+ "rand",
+ "ratatui",
+]
 
 [[package]]
 name = "typenum"

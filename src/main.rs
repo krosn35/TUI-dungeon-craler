@@ -5,23 +5,12 @@ use ratatui::{
 use rand::{Rng};
 use std::{io::{self}};
 
-/*
-struct struktury {
-    vyska : i16,
-    sirka : i16,
-    spacing : i16,
-    entry : u8,
-    path: String,
-
-}
-    */
-
 struct App {
     x: i16,
     y: i16,
     exit: bool,
     zdi: Vec<(i16, i16, char)>,
-    last_input: String,
+    last_input: u8,
 }
 
 struct MovableChar {
@@ -139,7 +128,6 @@ impl App {
 impl<'a> Widget for &'a App {
     fn render(self, area: Rect, buf: &mut Buffer) {
         for &(x, y, ch) in &self.zdi {
-            // ratatui používá u16, takže záporné souřadnice (mimo obrazovku) přeskočíme
             if x < 0 || y < 0 {
                 continue;
             }
@@ -191,7 +179,7 @@ fn main() -> Result<(), io::Error> {
     if !s.door_use.2 { s.door.2 = false; }
     if !s.door_use.3 { s.door.3 = false; }
 }
-    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:String::from("Up")};
+    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0};
     while !app.exit {
             app.zdi.clear();
         for s in &struktury {
@@ -229,25 +217,25 @@ fn main() -> Result<(), io::Error> {
                     KeyCode::Left => {
                         if !app.zdi.contains(&(104, 22, '#')) {
                             app.x = app.x.saturating_add(1);
-                            app.last_input = String::from("left")
+                            app.last_input = 3
                         }
                     }
                     KeyCode::Right => {
                         if !app.zdi.contains(&(106, 22, '#')) {
                             app.x = app.x.saturating_sub(1);
-                            app.last_input = String::from("right")
+                            app.last_input = 1
                         }
                     }
                     KeyCode::Up => {
                         if !app.zdi.contains(&(105, 21, '#')) {
                             app.y = app.y.saturating_add(1);
-                            app.last_input = String::from("up")
+                            app.last_input = 0
                         }
                     }
                     KeyCode::Down => {
                         if !app.zdi.contains(&(105, 23, '#')) {
                             app.y = app.y.saturating_sub(1);
-                            app.last_input = String::from("down")
+                            app.last_input = 2
                         }
                     }
                     _ => {}
