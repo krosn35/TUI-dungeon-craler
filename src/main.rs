@@ -5,12 +5,14 @@ use ratatui::{
 use rand::{Rng};
 use std::{io::{self}};
 
+
 struct App {
     x: i16,
     y: i16,
     exit: bool,
     zdi: Vec<(i16, i16, char)>,
     last_input: u8,
+    active:bool
 }
 
 struct MovableChar {
@@ -127,6 +129,24 @@ impl App {
 
 impl<'a> Widget for &'a App {
     fn render(self, area: Rect, buf: &mut Buffer) {
+            if self.active {
+                if self.last_input == 1 {
+                    buf[(107, 23)]
+                        .set_char('/')
+                        .set_fg(White);
+
+                }
+                if self.last_input == 3 {
+                    buf[(105, 23)]
+                        .set_char('\\')
+                        .set_fg(White);
+
+                }
+                // if self.last_input == 0 {
+                //     buf[(106, 23)]
+                //         .set_char('')
+                // }
+            }
         for &(x, y, ch) in &self.zdi {
             if x < 0 || y < 0 {
                 continue;
@@ -146,11 +166,13 @@ impl<'a> Widget for &'a App {
                     .set_char('X')
                     .set_fg(White);
             }
+
+
     }
 }
 
 fn main() -> Result<(), io::Error> {
-
+    let mut  counter = 0;
     crossterm::terminal::enable_raw_mode()?;
     let mut stdout = io::stdout();
     crossterm::execute!(stdout, crossterm::terminal::EnterAlternateScreen)?;
@@ -179,7 +201,7 @@ fn main() -> Result<(), io::Error> {
     if !s.door_use.2 { s.door.2 = false; }
     if !s.door_use.3 { s.door.3 = false; }
 }
-    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0};
+    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false};
     while !app.exit {
             app.zdi.clear();
         for s in &struktury {
@@ -209,39 +231,68 @@ fn main() -> Result<(), io::Error> {
             f.render_widget(block, size);
             f.render_widget(&app, inner_area);
         })?;
-
+        if counter == 0 {
+            app.active = false
+        }
+        else {
+            counter = counter -1;
+        }
         if event::poll(std::time::Duration::from_millis(16))? {
             if let Event::Key(key) = event::read()? {
                 match key.code {
                     KeyCode::Char('q') => app.exit = true,
-                    KeyCode::Left => {
+                    KeyCode::Char('a') => {
                         if !app.zdi.contains(&(104, 22, '#')) {
                             app.x = app.x.saturating_add(1);
-                            app.last_input = 3
                         }
                     }
-                    KeyCode::Right => {
+                    KeyCode::Char('d') => {
                         if !app.zdi.contains(&(106, 22, '#')) {
                             app.x = app.x.saturating_sub(1);
-                            app.last_input = 1
+
+                        }
+                    }
+                    KeyCode::Char('w') => {
+                        if !app.zdi.contains(&(105, 21, '#')) {
+                            app.y = app.y.saturating_add(1);
+
+                        }
+                    }
+                    KeyCode::Char('s') => {
+                        if !app.zdi.contains(&(105, 23, '#')) {
+                            app.y = app.y.saturating_sub(1);
+
                         }
                     }
                     KeyCode::Up => {
-                        if !app.zdi.contains(&(105, 21, '#')) {
-                            app.y = app.y.saturating_add(1);
-                            app.last_input = 0
-                        }
+                        app.last_input = 0;
+                        app.active = true;
+                        counter = 10
                     }
+
                     KeyCode::Down => {
-                        if !app.zdi.contains(&(105, 23, '#')) {
-                            app.y = app.y.saturating_sub(1);
-                            app.last_input = 2
-                        }
+                        app.last_input = 2;
+                        app.active = true;
+                        counter = 10
                     }
+
+                    KeyCode::Left => {
+                        app.last_input = 3;
+                        app.active = true;
+                        counter = 10
+                    }
+
+                    KeyCode::Right => {
+                        app.last_input = 1;
+                        app.active = true;
+                        counter = 10
+                    }
+
                     _ => {}
                 }
             }
         }
+        
     }
 
     crossterm::terminal::disable_raw_mode()?;
@@ -252,6 +303,7 @@ fn main() -> Result<(), io::Error> {
     terminal.show_cursor()?;
 
     Ok(())
+
 }
 
 fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
