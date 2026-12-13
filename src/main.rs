@@ -12,7 +12,8 @@ struct App {
     exit: bool,
     zdi: Vec<(i16, i16, char)>,
     last_input: u8,
-    active:bool
+    active:bool,
+    posun:i16
 }
 
 struct MovableChar {
@@ -131,21 +132,27 @@ impl<'a> Widget for &'a App {
     fn render(self, area: Rect, buf: &mut Buffer) {
             if self.active {
                 if self.last_input == 1 {
-                    buf[(107, 23)]
-                        .set_char('/')
+                    buf[(self.posun as u16, 23)]
+                        .set_char('o')
                         .set_fg(White);
 
                 }
                 if self.last_input == 3 {
-                    buf[(105, 23)]
-                        .set_char('\\')
+                    buf[(self.posun as u16, 23)]
+                        .set_char('o')
                         .set_fg(White);
 
                 }
-                // if self.last_input == 0 {
-                //     buf[(106, 23)]
-                //         .set_char('')
-                // }
+                if self.last_input == 0 {
+                    buf[(106, self.posun as u16)]
+                        .set_char('o')
+                        .set_fg(Color::White);
+                }
+                if self.last_input == 2 {
+                    buf[(106, self.posun as u16)]
+                        .set_char('o')
+                        .set_fg(Color::White);
+                }
             }
         for &(x, y, ch) in &self.zdi {
             if x < 0 || y < 0 {
@@ -201,7 +208,7 @@ fn main() -> Result<(), io::Error> {
     if !s.door_use.2 { s.door.2 = false; }
     if !s.door_use.3 { s.door.3 = false; }
 }
-    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false};
+    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false,posun:0};
     while !app.exit {
             app.zdi.clear();
         for s in &struktury {
@@ -232,7 +239,42 @@ fn main() -> Result<(), io::Error> {
             f.render_widget(&app, inner_area);
         })?;
         if counter == 0 {
-            app.active = false
+            if app.last_input == 0 {
+                if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
+                    app.posun = app.posun - 1;
+                    counter = 10
+                }
+                else {
+                    app.active = false;
+                }
+            }
+            else if app.last_input == 1 {
+                if app.posun < 126 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
+                    app.posun = app.posun + 1;
+                    counter = 10
+                }
+                else {
+                    app.active = false;
+                }
+            }
+            else if app.last_input == 2 {
+                if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
+                    app.posun = app.posun + 1;
+                    counter = 10
+                }
+                else {
+                    app.active = false;
+                }
+            }
+            else if app.last_input == 3 {
+                if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
+                    app.posun = app.posun - 1;
+                    counter = 10
+                }
+                else {
+                    app.active = false;
+                }
+            }
         }
         else {
             counter = counter -1;
@@ -265,27 +307,40 @@ fn main() -> Result<(), io::Error> {
                         }
                     }
                     KeyCode::Up => {
-                        app.last_input = 0;
-                        app.active = true;
-                        counter = 10
+                        if !app.active {
+                            app.last_input = 0;
+                            app.active = true;
+                            counter = 10;
+                            app.posun = 22;
+                        }
                     }
 
                     KeyCode::Down => {
-                        app.last_input = 2;
-                        app.active = true;
-                        counter = 10
+                        if !app.active {
+                            app.last_input = 2;
+                            app.active = true;
+                            counter = 10;
+                            app.posun = 24;
+                        }
+
                     }
 
                     KeyCode::Left => {
-                        app.last_input = 3;
-                        app.active = true;
-                        counter = 10
+                        if !app.active {
+                            app.last_input = 3;
+                            app.active = true;
+                            counter = 10;
+                            app.posun = 105;
+                        }
                     }
 
                     KeyCode::Right => {
-                        app.last_input = 1;
-                        app.active = true;
-                        counter = 10
+                        if !app.active {
+                            app.last_input = 1;
+                            app.active = true;
+                            counter = 10;
+                            app.posun = 107;
+                        }
                     }
 
                     _ => {}
