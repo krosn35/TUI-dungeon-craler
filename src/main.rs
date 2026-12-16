@@ -24,6 +24,7 @@ struct MovableChar {
     door: (bool, bool, bool, bool),
     hall_len: (i16, i16, i16, i16),
     door_use: (bool, bool, bool, bool),
+    enemy:(i16, i16, char)
 }
 
 impl MovableChar {
@@ -41,6 +42,9 @@ impl MovableChar {
 impl App {
     fn zapis(&self, mov: &MovableChar) -> Vec<(i16, i16, char)> {
         let mut v: Vec<(i16, i16, char)> = Vec::new();
+        if mov.enemy.2 =='Z' {
+            v.push((mov.enemy.0 + self.x, mov.enemy.1 + self.y, mov.enemy.2));
+        }
         if mov.door.0 {
             for i in 1..((mov.sirka / 2) - 1) {
                 if i + self.x + mov.x > 0 && self.y + mov.y > 0 {
@@ -193,6 +197,7 @@ fn main() -> Result<(), io::Error> {
         door: (true, false, false, false),
         hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), 0),
         door_use: (false, false, false, false),
+        enemy:(7,5,'#')
     }];
     let mut pokusy = 0;
     while struktury.len() < 50 && pokusy < 500 {
@@ -210,7 +215,7 @@ fn main() -> Result<(), io::Error> {
 }
     let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false,posun:0};
     while !app.exit {
-            app.zdi.clear();
+        app.zdi.clear();
         for s in &struktury {
             let body = app.zapis(s);
             app.zdi.extend(body);
@@ -369,7 +374,6 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
     let r = |rng: &mut rand::rngs::ThreadRng| rng.gen_bool(0.5);
 
     for i in 0..apk.len() {
-        // kopie hodnot rodiče, ať nedržíme výpůjčku na apk
         let (px, py, ps, pv) = (apk[i].x, apk[i].y, apk[i].sirka, apk[i].vyska);
         let door = apk[i].door;
         let door_use = apk[i].door_use;
@@ -377,13 +381,16 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
 
         // nahoru
         if door.0 && !door_use.0 {
+            let x = px + ps / 2 - sirka / 2;
+            let y = py - hl.0 - vyska;
             let nova = MovableChar {
-                x: px + ps / 2 - sirka / 2,
-                y: py - hl.0 - vyska,
+                x: x,
+                y: y,
                 sirka, vyska,
                 door: (r(&mut rng), r(&mut rng), true, r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), 0, rng.gen_range(5..=40)),
                 door_use: (false, false, true, false),
+                enemy:gen_en(&x, &y, &vyska, &sirka)
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.0 = true;
@@ -392,13 +399,16 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
         }
         // doprava
         if door.1 && !door_use.1 {
+            let x = px + ps + hl.1;
+            let y = py + pv / 2 - vyska / 2;
             let nova = MovableChar {
-                x: px + ps + hl.1,
-                y: py + pv / 2 - vyska / 2,
+                x: x,
+                y: y,
                 sirka, vyska,
                 door: (r(&mut rng), r(&mut rng), r(&mut rng), true),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40), 0),
                 door_use: (false, false, false, true),
+                enemy:gen_en(&x, &y, &vyska, &sirka)
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.1 = true;
@@ -407,13 +417,16 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
         }
         // dolů
         if door.2 && !door_use.2 {
+            let x = px + ps / 2 - sirka / 2;
+            let y = py + pv + hl.2;
             let nova = MovableChar {
-                x: px + ps / 2 - sirka / 2,
-                y: py + pv + hl.2,
+                x: x,
+                y: y,
                 sirka, vyska,
                 door: (true, r(&mut rng), r(&mut rng), r(&mut rng)),
                 hall_len: (0, rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (true, false, false, false),
+                enemy: gen_en(&x, &y, &vyska, &sirka)
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.2 = true;
@@ -422,13 +435,16 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
         }
         // doleva
         if door.3 && !door_use.3 {
+            let x = px - hl.3 - sirka;
+            let y = py + pv / 2 - vyska / 2;
             let nova = MovableChar {
-                x: px - hl.3 - sirka,
-                y: py + pv / 2 - vyska / 2,
+                x: x,
+                y: y,
                 sirka, vyska,
                 door: (r(&mut rng), true, r(&mut rng), r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), 0, rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (false, true, false, false),
+                enemy: gen_en(&x, &y, &vyska, &sirka)
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.3 = true;
@@ -441,7 +457,17 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
 fn kolize(a: &MovableChar, b: &MovableChar) -> bool {
     let (ax1, ay1, ax2, ay2) = a.bounds();
     let (bx1, by1, bx2, by2) = b.bounds();
-    // ostré nerovnosti: dotyk (rodič + konec jeho chodby) se nepočítá jako kolize
     ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2
 }
+fn gen_en(x: &i16,y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
+    let n_x = x + s - 1;
+    let n_y = y + v - 1;
+    let spawn: bool = rand::random();
+    if spawn {
+        return (rand::thread_rng().gen_range(x + 1..=n_x),rand::thread_rng().gen_range(y + 1..=n_y), 'Z')
+    }
+    else {
+        return (0,0,'P');
+    }
 
+}
