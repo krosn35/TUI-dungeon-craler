@@ -13,7 +13,8 @@ struct App {
     zdi: Vec<(i16, i16, char)>,
     last_input: u8,
     active:bool,
-    posun:i16
+    posun:i16,
+    poloha: i16,
 }
 
 struct MovableChar {
@@ -119,16 +120,6 @@ impl App {
         }
 
         return v;
-
-        // for i in 1..mov.sirka {
-        //     v.push((i + self.x + mov.x, self.y + mov.y, '#'));          //radky
-        //     v.push((i + self.x + mov.x, mov.vyska + self.y + mov.y, '#'));
-        // }
-        // for i in 0..mov.vyska + 1  {
-        //     v.push((self.x + mov.x, i + self.y + mov.y, '#'));          //sloupce
-        //     v.push((mov.sirka + self.x + mov.x, i + self.y + mov.y, '#'));
-        // }
-        // return v;
     }
 }
 
@@ -136,24 +127,32 @@ impl<'a> Widget for &'a App {
     fn render(self, area: Rect, buf: &mut Buffer) {
             if self.active {
                 if self.last_input == 1 {
-                    buf[(self.posun as u16, 23)]
+                    let x = self.posun + area.x as i16;
+                    let y = self.poloha + area.y as i16;
+                    buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(White);
 
                 }
                 if self.last_input == 3 {
-                    buf[(self.posun as u16, 23)]
+                    let x = self.posun + area.x as i16;
+                    let y = self.poloha + area.y as i16;
+                    buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(White);
 
                 }
                 if self.last_input == 0 {
-                    buf[(106, self.posun as u16)]
+                    let x = self.poloha + area.x as i16;
+                    let y = self.posun + area.y as i16;
+                    buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(Color::White);
                 }
                 if self.last_input == 2 {
-                    buf[(106, self.posun as u16)]
+                    let x = self.poloha + area.x as i16;
+                    let y = self.posun + area.y as i16;
+                    buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(Color::White);
                 }
@@ -183,7 +182,7 @@ impl<'a> Widget for &'a App {
 }
 
 fn main() -> Result<(), io::Error> {
-    let mut  counter = 0;
+    let mut  counter:u16 = 0;
     crossterm::terminal::enable_raw_mode()?;
     let mut stdout = io::stdout();
     crossterm::execute!(stdout, crossterm::terminal::EnterAlternateScreen)?;
@@ -213,7 +212,7 @@ fn main() -> Result<(), io::Error> {
     if !s.door_use.2 { s.door.2 = false; }
     if !s.door_use.3 { s.door.3 = false; }
 }
-    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false,posun:0};
+    let mut app = App { x: 95, y: 19, exit: false, zdi: Vec::new() , last_input:0, active:false,posun:0, poloha:0};
     while !app.exit {
         app.zdi.clear();
         for s in &struktury {
@@ -225,89 +224,90 @@ fn main() -> Result<(), io::Error> {
             let block = Block::default()
                 .title(" Pohyb X (šipky, Q pro ukončení) ")
                 .borders(Borders::ALL);
-            
-            //for i in 0..struktury.len() {
-            //    let body = app.zapis(&struktury[i]);
-            //    let mut cele = Vec::new();
-            //    let mut mezi = Vec::new();
-            //    for y in 0..body.len() {
-            //        mezi.push(body[y]);
-            //    }
-            //    for j in 0..mezi.len() {
-            //        cele.push(mezi[j]);
-            //    }
-            //    app.zdi = cele
-            //}
 
             let inner_area = block.inner(size);
             f.render_widget(block, size);
             f.render_widget(&app, inner_area);
         })?;
-        if counter == 0 {
-            if app.last_input == 0 {
-                if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
-                    app.posun = app.posun - 1;
-                    counter = 10
-                }
-                else {
-                    app.active = false;
-                }
-            }
-            else if app.last_input == 1 {
-                if app.posun < 126 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
-                    app.posun = app.posun + 1;
-                    counter = 10
-                }
-                else {
-                    app.active = false;
-                }
-            }
-            else if app.last_input == 2 {
-                if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
-                    app.posun = app.posun + 1;
-                    counter = 10
-                }
-                else {
-                    app.active = false;
-                }
-            }
-            else if app.last_input == 3 {
-                if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
-                    app.posun = app.posun - 1;
-                    counter = 10
-                }
-                else {
-                    app.active = false;
-                }
-            }
-        }
-        else {
-            counter = counter -1;
-        }
+        // if counter == 0 {
+        //     if app.last_input == 0 {
+        //         if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
+        //             app.posun = app.posun - 1;
+        //             counter = 10
+        //         }
+        //         else {
+        //             app.active = false;
+        //         }
+        //     }
+        //     else if app.last_input == 1 {
+        //         if app.posun < 40 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
+        //             app.posun = app.posun + 1;
+        //             counter = 10
+        //         }
+        //         else {
+        //             app.active = false;
+        //         }
+        //     }
+        //     else if app.last_input == 2 {
+        //         if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
+        //             app.posun = app.posun + 1;
+        //             counter = 10
+        //         }
+        //         else {
+        //             app.active = false;
+        //         }
+        //     }
+        //     else if app.last_input == 3 {
+        //         if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
+        //             app.posun = app.posun - 1;
+        //             counter = 10
+        //         }
+        //         else {
+        //             app.active = false;
+        //         }
+        //     }
+        // }
+        // else {
+        //     counter = counter -1;
+        // }
         if event::poll(std::time::Duration::from_millis(16))? {
+            counterr(&mut counter, &mut app);
             if let Event::Key(key) = event::read()? {
+
                 match key.code {
                     KeyCode::Char('q') => app.exit = true,
                     KeyCode::Char('a') => {
                         if !app.zdi.contains(&(104, 22, '#')) {
                             app.x = app.x.saturating_add(1);
+                            if app.last_input == 0 || app.last_input == 2 {
+                                app.poloha = app.poloha + 1
+                            }
                         }
                     }
                     KeyCode::Char('d') => {
                         if !app.zdi.contains(&(106, 22, '#')) {
                             app.x = app.x.saturating_sub(1);
+                            if app.last_input == 0 || app.last_input == 2 {
+                                app.poloha = app.poloha - 1
+                            }
 
                         }
                     }
                     KeyCode::Char('w') => {
                         if !app.zdi.contains(&(105, 21, '#')) {
                             app.y = app.y.saturating_add(1);
+                            if app.last_input == 1 || app.last_input == 3 {
+                                app.poloha = app.poloha + 1
+                            }
 
                         }
                     }
                     KeyCode::Char('s') => {
                         if !app.zdi.contains(&(105, 23, '#')) {
                             app.y = app.y.saturating_sub(1);
+                            if app.last_input == 1 || app.last_input == 3 {
+                                app.poloha = app.poloha - 1
+                            }
 
                         }
                     }
@@ -317,6 +317,7 @@ fn main() -> Result<(), io::Error> {
                             app.active = true;
                             counter = 10;
                             app.posun = 22;
+                            app.poloha = 105
                         }
                     }
 
@@ -326,8 +327,8 @@ fn main() -> Result<(), io::Error> {
                             app.active = true;
                             counter = 10;
                             app.posun = 24;
+                            app.poloha = 105
                         }
-
                     }
 
                     KeyCode::Left => {
@@ -336,6 +337,7 @@ fn main() -> Result<(), io::Error> {
                             app.active = true;
                             counter = 10;
                             app.posun = 105;
+                            app.poloha = 22
                         }
                     }
 
@@ -345,13 +347,16 @@ fn main() -> Result<(), io::Error> {
                             app.active = true;
                             counter = 10;
                             app.posun = 107;
+                            app.poloha = 22
                         }
                     }
 
                     _ => {}
                 }
             }
+
         }
+        counterr(&mut counter, &mut app)
         
     }
 
@@ -366,7 +371,7 @@ fn main() -> Result<(), io::Error> {
 
 }
 
-fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {
+fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // apk je kvuji me debilite spatne apk ma znamenat celkove struktury apk nema VUBEC nic spolecneho s app structem
     let mut rng = rand::thread_rng();
     let vyska: i16 = rng.gen_range(7..=30);
     let sirka: i16 = rng.gen_range(9..=60);
@@ -470,4 +475,47 @@ fn gen_en(x: &i16,y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
         return (0,0,'P');
     }
 
+}
+fn counterr(counter: &mut u16, app: &mut App ) {
+    if *counter == 0 {
+        if app.last_input == 0 {
+            if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
+                app.posun = app.posun - 1;
+                *counter = 10
+            }
+            else {
+                app.active = false;
+            }
+        }
+        else if app.last_input == 1 {
+            if app.posun < 40 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
+                app.posun = app.posun + 1;
+                *counter = 10
+            }
+            else {
+                app.active = false;
+            }
+        }
+        else if app.last_input == 2 {
+            if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
+                app.posun = app.posun + 1;
+                *counter = 10
+            }
+            else {
+                app.active = false;
+            }
+        }
+        else if app.last_input == 3 {
+            if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
+                app.posun = app.posun - 1;
+                *counter = 10
+            }
+            else {
+                app.active = false;
+            }
+        }
+    }
+    else {
+        *counter = *counter - 1;
+        }
 }
