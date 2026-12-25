@@ -1,10 +1,14 @@
 use crossterm::event::{self, Event, KeyCode};
+use rand::Rng;
 use ratatui::{
-    Terminal, backend::CrosstermBackend, buffer::Buffer, layout::Rect, style::Color::{self, White}, widgets::{Block, Borders, Widget},
+    Terminal,
+    backend::CrosstermBackend,
+    buffer::Buffer,
+    layout::Rect,
+    style::Color::{self, White},
+    widgets::{Block, Borders, Widget},
 };
-use rand::{Rng};
-use std::{io::{self}};
-
+use std::io::{self};
 
 struct App {
     x: i16,
@@ -12,8 +16,8 @@ struct App {
     exit: bool,
     zdi: Vec<(i16, i16, char)>,
     last_input: u8,
-    active:bool,
-    posun:i16,
+    active: bool,
+    posun: i16,
     poloha: i16,
 }
 
@@ -25,7 +29,7 @@ struct MovableChar {
     door: (bool, bool, bool, bool),
     hall_len: (i16, i16, i16, i16),
     door_use: (bool, bool, bool, bool),
-    enemy:(i16, i16, char)
+    enemy: (i16, i16, char),
 }
 
 impl MovableChar {
@@ -39,11 +43,21 @@ impl MovableChar {
     }
 }
 
-
 impl App {
+    fn posun_svet(&mut self, dx: i16, dy: i16) {
+        self.x += dx;
+        self.y += dy;
+        if self.last_input == 0 || self.last_input == 2 {
+            self.poloha += dx;
+            self.posun += dy;
+        } else {
+            self.posun += dx;
+            self.poloha += dy;
+        }
+    }
     fn zapis(&self, mov: &MovableChar) -> Vec<(i16, i16, char)> {
         let mut v: Vec<(i16, i16, char)> = Vec::new();
-        if mov.enemy.2 =='Z' {
+        if mov.enemy.2 == 'Z' {
             v.push((mov.enemy.0 + self.x, mov.enemy.1 + self.y, mov.enemy.2));
         }
         if mov.door.0 {
@@ -125,38 +139,44 @@ impl App {
 
 impl<'a> Widget for &'a App {
     fn render(self, area: Rect, buf: &mut Buffer) {
-            if self.active {
-                if self.last_input == 1 {
-                    let x = self.posun + area.x as i16;
-                    let y = self.poloha + area.y as i16;
+        if self.active {
+            if self.last_input == 1 {
+                let x = self.posun + area.x as i16;
+                let y = self.poloha + area.y as i16;
+                if x > 0 && y > 0 {
+                    buf[(x as u16, y as u16)]
+                    .set_char('o')
+                    .set_fg(White);
+                }
+            }
+            if self.last_input == 3 {
+                let x = self.posun + area.x as i16;
+                let y = self.poloha + area.y as i16;
+                if x > 0 && y > 0 {
                     buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(White);
-
                 }
-                if self.last_input == 3 {
-                    let x = self.posun + area.x as i16;
-                    let y = self.poloha + area.y as i16;
-                    buf[(x as u16, y as u16)]
-                        .set_char('o')
-                        .set_fg(White);
-
-                }
-                if self.last_input == 0 {
-                    let x = self.poloha + area.x as i16;
-                    let y = self.posun + area.y as i16;
-                    buf[(x as u16, y as u16)]
-                        .set_char('o')
-                        .set_fg(Color::White);
-                }
-                if self.last_input == 2 {
-                    let x = self.poloha + area.x as i16;
-                    let y = self.posun + area.y as i16;
+            }
+            if self.last_input == 0 {
+                let x = self.poloha + area.x as i16;
+                let y = self.posun + area.y as i16;
+                if x > 0 && y > 0 {
                     buf[(x as u16, y as u16)]
                         .set_char('o')
                         .set_fg(Color::White);
                 }
             }
+            if self.last_input == 2 {
+                let x = self.poloha + area.x as i16;
+                let y = self.posun + area.y as i16;
+                if x > 0 && y > 0 {
+                    buf[(x as u16, y as u16)]
+                        .set_char('o')
+                        .set_fg(Color::White);
+                }
+            }
+        }
         for &(x, y, ch) in &self.zdi {
             if x < 0 || y < 0 {
                 continue;
@@ -165,24 +185,18 @@ impl<'a> Widget for &'a App {
             let target_y = area.y + y as u16;
 
             if target_x < area.right() && target_y < area.bottom() {
-                buf[(target_x, target_y)]
-                    .set_char(ch)
-                    .set_fg(Color::White);
+                buf[(target_x, target_y)].set_char(ch).set_fg(Color::White);
             }
-
         }
-            if 106 < area.right() && 23 < area.bottom() {
-                buf[(106, 23)]
-                    .set_char('X')
-                    .set_fg(White);
-            }
-
-
+        if 106 < area.right() && 23 < area.bottom() {
+            buf[(106, 23)].set_char('X').set_fg(White);
+        }
     }
 }
 
 fn main() -> Result<(), io::Error> {
-    let mut  counter:u16 = 0;
+    let mut posledni = std::time::Instant::now();
+    let mut counter: u16 = 0;
     crossterm::terminal::enable_raw_mode()?;
     let mut stdout = io::stdout();
     crossterm::execute!(stdout, crossterm::terminal::EnterAlternateScreen)?;
@@ -196,7 +210,7 @@ fn main() -> Result<(), io::Error> {
         door: (true, false, false, false),
         hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), 0),
         door_use: (false, false, false, false),
-        enemy:(7,5,'#')
+        enemy: (7, 5, '#'),
     }];
     let mut pokusy = 0;
     while struktury.len() < 50 && pokusy < 500 {
@@ -204,7 +218,6 @@ fn main() -> Result<(), io::Error> {
         if let Some(nova) = gen_a_check(&mut struktury) {
             struktury.push(nova);
         }
-
     }
     for s in struktury.iter_mut() {
     if !s.door_use.0 { s.door.0 = false; }
@@ -229,86 +242,33 @@ fn main() -> Result<(), io::Error> {
             f.render_widget(block, size);
             f.render_widget(&app, inner_area);
         })?;
-        // if counter == 0 {
-        //     if app.last_input == 0 {
-        //         if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
-        //             app.posun = app.posun - 1;
-        //             counter = 10
-        //         }
-        //         else {
-        //             app.active = false;
-        //         }
-        //     }
-        //     else if app.last_input == 1 {
-        //         if app.posun < 40 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
-        //             app.posun = app.posun + 1;
-        //             counter = 10
-        //         }
-        //         else {
-        //             app.active = false;
-        //         }
-        //     }
-        //     else if app.last_input == 2 {
-        //         if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
-        //             app.posun = app.posun + 1;
-        //             counter = 10
-        //         }
-        //         else {
-        //             app.active = false;
-        //         }
-        //     }
-        //     else if app.last_input == 3 {
-        //         if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
-        //             app.posun = app.posun - 1;
-        //             counter = 10
-        //         }
-        //         else {
-        //             app.active = false;
-        //         }
-        //     }
-        // }
-        // else {
-        //     counter = counter -1;
-        // }
+        if app.active && posledni.elapsed() >= std::time::Duration::from_millis(15) {
+            counterr(&mut counter, &mut app);
+            posledni = std::time::Instant::now();
+        }
         if event::poll(std::time::Duration::from_millis(16))? {
             counterr(&mut counter, &mut app);
             if let Event::Key(key) = event::read()? {
-
                 match key.code {
                     KeyCode::Char('q') => app.exit = true,
                     KeyCode::Char('a') => {
                         if !app.zdi.contains(&(104, 22, '#')) {
-                            app.x = app.x.saturating_add(1);
-                            if app.last_input == 0 || app.last_input == 2 {
-                                app.poloha = app.poloha + 1
-                            }
+                            app.posun_svet(1, 0);
                         }
                     }
                     KeyCode::Char('d') => {
                         if !app.zdi.contains(&(106, 22, '#')) {
-                            app.x = app.x.saturating_sub(1);
-                            if app.last_input == 0 || app.last_input == 2 {
-                                app.poloha = app.poloha - 1
-                            }
-
+                            app.posun_svet(-1, 0);
                         }
                     }
                     KeyCode::Char('w') => {
                         if !app.zdi.contains(&(105, 21, '#')) {
-                            app.y = app.y.saturating_add(1);
-                            if app.last_input == 1 || app.last_input == 3 {
-                                app.poloha = app.poloha + 1
-                            }
-
+                            app.posun_svet(0, 1);
                         }
                     }
                     KeyCode::Char('s') => {
                         if !app.zdi.contains(&(105, 23, '#')) {
-                            app.y = app.y.saturating_sub(1);
-                            if app.last_input == 1 || app.last_input == 3 {
-                                app.poloha = app.poloha - 1
-                            }
-
+                            app.posun_svet(0, -1);
                         }
                     }
                     KeyCode::Up => {
@@ -354,10 +314,9 @@ fn main() -> Result<(), io::Error> {
                     _ => {}
                 }
             }
-
+        } else {
+            counterr(&mut counter, &mut app)
         }
-        counterr(&mut counter, &mut app)
-        
     }
 
     crossterm::terminal::disable_raw_mode()?;
@@ -368,7 +327,6 @@ fn main() -> Result<(), io::Error> {
     terminal.show_cursor()?;
 
     Ok(())
-
 }
 
 fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // apk je kvuji me debilite spatne apk ma znamenat celkove struktury apk nema VUBEC nic spolecneho s app structem
@@ -391,11 +349,12 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
             let nova = MovableChar {
                 x: x,
                 y: y,
-                sirka, vyska,
+                sirka,
+                vyska,
                 door: (r(&mut rng), r(&mut rng), true, r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), 0, rng.gen_range(5..=40)),
                 door_use: (false, false, true, false),
-                enemy:gen_en(&x, &y, &vyska, &sirka)
+                enemy: gen_en(&x, &y, &vyska, &sirka),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.0 = true;
@@ -409,11 +368,12 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
             let nova = MovableChar {
                 x: x,
                 y: y,
-                sirka, vyska,
+                sirka,
+                vyska,
                 door: (r(&mut rng), r(&mut rng), r(&mut rng), true),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40), 0),
                 door_use: (false, false, false, true),
-                enemy:gen_en(&x, &y, &vyska, &sirka)
+                enemy: gen_en(&x, &y, &vyska, &sirka),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.1 = true;
@@ -427,11 +387,12 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
             let nova = MovableChar {
                 x: x,
                 y: y,
-                sirka, vyska,
+                sirka,
+                vyska,
                 door: (true, r(&mut rng), r(&mut rng), r(&mut rng)),
                 hall_len: (0, rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (true, false, false, false),
-                enemy: gen_en(&x, &y, &vyska, &sirka)
+                enemy: gen_en(&x, &y, &vyska, &sirka),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.2 = true;
@@ -445,11 +406,12 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
             let nova = MovableChar {
                 x: x,
                 y: y,
-                sirka, vyska,
+                sirka,
+                vyska,
                 door: (r(&mut rng), true, r(&mut rng), r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), 0, rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (false, true, false, false),
-                enemy: gen_en(&x, &y, &vyska, &sirka)
+                enemy: gen_en(&x, &y, &vyska, &sirka),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.3 = true;
@@ -464,7 +426,7 @@ fn kolize(a: &MovableChar, b: &MovableChar) -> bool {
     let (bx1, by1, bx2, by2) = b.bounds();
     ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2
 }
-fn gen_en(x: &i16,y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
+fn gen_en(x: &i16, y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
     let n_x = x + s - 1;
     let n_y = y + v - 1;
     let spawn: bool = rand::random();
@@ -474,48 +436,39 @@ fn gen_en(x: &i16,y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
     else {
         return (0,0,'P');
     }
-
 }
-fn counterr(counter: &mut u16, app: &mut App ) {
+fn counterr(counter: &mut u16, app: &mut App) {
     if *counter == 0 {
         if app.last_input == 0 {
-            if app.posun > 1 && !app.zdi.contains(&(106,app.posun - 1, '#')) {
+            if app.posun > 1 && !app.zdi.contains(&(app.poloha, app.posun - 1, '#')) {
                 app.posun = app.posun - 1;
                 *counter = 10
-            }
-            else {
+            } else {
                 app.active = false;
             }
-        }
-        else if app.last_input == 1 {
-            if app.posun < 40 && !app.zdi.contains(&(app.posun + 1,23,'#')) {
+        } else if app.last_input == 1 {
+            if app.posun < 200 && !app.zdi.contains(&(app.posun + 1, app.poloha, '#')) {
                 app.posun = app.posun + 1;
                 *counter = 10
-            }
-            else {
+            } else {
                 app.active = false;
             }
-        }
-        else if app.last_input == 2 {
-            if app.posun < 43 && !app.zdi.contains(&(106,app.posun + 1, '#')) {
+        } else if app.last_input == 2 {
+            if app.posun < 43 && !app.zdi.contains(&(app.poloha, app.posun + 1, '#')) {
                 app.posun = app.posun + 1;
                 *counter = 10
-            }
-            else {
+            } else {
                 app.active = false;
             }
-        }
-        else if app.last_input == 3 {
-            if app.posun > 1 && !app.zdi.contains(&(app.posun - 1,23,'#')) {
+        } else if app.last_input == 3 {
+            if app.posun > 1 && !app.zdi.contains(&(app.posun - 1, app.poloha, '#')) {
                 app.posun = app.posun - 1;
                 *counter = 10
-            }
-            else {
+            } else {
                 app.active = false;
             }
         }
-    }
-    else {
+    } else {
         *counter = *counter - 1;
-        }
+    }
 }
