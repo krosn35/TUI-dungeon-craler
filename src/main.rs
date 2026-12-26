@@ -8,7 +8,7 @@ use ratatui::{
     style::Color::{self, White},
     widgets::{Block, Borders, Widget},
 };
-use std::io::{self};
+use std::{io::{self}};
 
 struct App {
     x: i16,
@@ -196,7 +196,9 @@ impl<'a> Widget for &'a App {
 
 fn main() -> Result<(), io::Error> {
     let mut posledni = std::time::Instant::now();
-    let mut counter: u16 = 0;
+    let mut counter: u8 = 0;
+    let mut enemy:u16 = 0;
+    let rychlost: u8 = 5;       //predelat na mut az bude potreba
     crossterm::terminal::enable_raw_mode()?;
     let mut stdout = io::stdout();
     crossterm::execute!(stdout, crossterm::terminal::EnterAlternateScreen)?;
@@ -207,8 +209,8 @@ fn main() -> Result<(), io::Error> {
         y: 0,
         sirka: 21,
         vyska: 7,
-        door: (true, false, false, false),
-        hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), 0),
+        door: (false, true, false, true),
+        hall_len: (rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40), rand::thread_rng().gen_range(5..=40)),
         door_use: (false, false, false, false),
         enemy: (7, 5, '#'),
     }];
@@ -235,7 +237,7 @@ fn main() -> Result<(), io::Error> {
         terminal.draw(|f| {
             let size = f.area();
             let block = Block::default()
-                .title(" Pohyb X (šipky, Q pro ukončení) ")
+                .title(format!(" lasting enemies {} ",enemy))
                 .borders(Borders::ALL);
 
             let inner_area = block.inner(size);
@@ -243,11 +245,10 @@ fn main() -> Result<(), io::Error> {
             f.render_widget(&app, inner_area);
         })?;
         if app.active && posledni.elapsed() >= std::time::Duration::from_millis(15) {
-            counterr(&mut counter, &mut app);
+            counterr(&mut counter, &mut app, &rychlost, &mut struktury);
             posledni = std::time::Instant::now();
         }
         if event::poll(std::time::Duration::from_millis(16))? {
-            counterr(&mut counter, &mut app);
             if let Event::Key(key) = event::read()? {
                 match key.code {
                     KeyCode::Char('q') => app.exit = true,
@@ -314,8 +315,6 @@ fn main() -> Result<(), io::Error> {
                     _ => {}
                 }
             }
-        } else {
-            counterr(&mut counter, &mut app)
         }
     }
 
@@ -437,38 +436,68 @@ fn gen_en(x: &i16, y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
         return (0,0,'P');
     }
 }
-fn counterr(counter: &mut u16, app: &mut App) {
+fn counterr(counter: &mut u8, app: &mut App, rychlost: &u8, struk: &mut Vec<MovableChar> ) {
     if *counter == 0 {
         if app.last_input == 0 {
-            if app.posun > 1 && !app.zdi.contains(&(app.poloha, app.posun - 1, '#')) {
-                app.posun = app.posun - 1;
-                *counter = 10
-            } else {
+            if app.posun < 1 || app.zdi.contains(&(app.poloha, app.posun - 1, '#')) {
                 app.active = false;
+            } 
+            else if attack((app.poloha - app.x ,app.posun - 1 - app.y, 'Z'), struk ) {
+                app.active = false;
+            }
+            else {
+                app.posun = app.posun - 1;
+                *counter = *rychlost
             }
         } else if app.last_input == 1 {
-            if app.posun < 200 && !app.zdi.contains(&(app.posun + 1, app.poloha, '#')) {
-                app.posun = app.posun + 1;
-                *counter = 10
-            } else {
+            if app.posun > 200 || app.zdi.contains(&(app.posun + 1, app.poloha, '#')) {
+                app.active = false
+            } 
+            else if attack((app.posun + 1 - app.x, app.poloha - app.y, 'Z'), struk) {
                 app.active = false;
+            }else {
+                app.posun = app.posun + 1;
+                *counter = *rychlost
             }
         } else if app.last_input == 2 {
-            if app.posun < 43 && !app.zdi.contains(&(app.poloha, app.posun + 1, '#')) {
-                app.posun = app.posun + 1;
-                *counter = 10
-            } else {
+            if app.posun > 42 || app.zdi.contains(&(app.poloha, app.posun + 1, '#')) {
                 app.active = false;
+            } 
+            else if attack((app.poloha - app.x , app.posun + 1 - app.y, 'Z'), struk) {
+                app.active = false;
+            }else {
+                app.posun = app.posun + 1;
+                *counter = *rychlost
             }
         } else if app.last_input == 3 {
-            if app.posun > 1 && !app.zdi.contains(&(app.posun - 1, app.poloha, '#')) {
-                app.posun = app.posun - 1;
-                *counter = 10
-            } else {
+            if app.posun < 1 || app.zdi.contains(&(app.posun - 1, app.poloha, '#')) {
                 app.active = false;
+            } 
+            else if attack((app.posun - 1 - app.x, app.poloha - app.y, 'Z'), struk) {
+                app.active = false;
+            }else {
+                app.posun = app.posun - 1;
+                *counter = *rychlost
             }
         }
     } else {
         *counter = *counter - 1;
+    }
+}
+
+fn attack(poloha:(i16, i16, char), stru: &mut Vec<MovableChar>) -> bool {
+    let mut nalez:bool = false;
+    for i in 0..stru.len() {
+        if stru[i].enemy == poloha {
+            nalez = true;
+            stru[i].enemy = (poloha.0, poloha.1, 'P');
+            break;
+        }
+    }
+    if nalez == true {
+        return true;
+    }
+    else {
+        return false;
     }
 }
