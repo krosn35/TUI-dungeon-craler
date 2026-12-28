@@ -215,9 +215,9 @@ fn main() -> Result<(), io::Error> {
         enemy: (7, 5, '#'),
     }];
     let mut pokusy = 0;
-    while struktury.len() < 50 && pokusy < 500 {
+    while struktury.len() < 15 && pokusy < 500 {
         pokusy += 1;
-        if let Some(nova) = gen_a_check(&mut struktury) {
+        if let Some(nova) = gen_a_check(&mut struktury, &mut enemy) {
             struktury.push(nova);
         }
     }
@@ -245,7 +245,7 @@ fn main() -> Result<(), io::Error> {
             f.render_widget(&app, inner_area);
         })?;
         if app.active && posledni.elapsed() >= std::time::Duration::from_millis(15) {
-            counterr(&mut counter, &mut app, &rychlost, &mut struktury);
+            counterr(&mut counter, &mut app, &rychlost, &mut struktury, &mut enemy);
             posledni = std::time::Instant::now();
         }
         if event::poll(std::time::Duration::from_millis(16))? {
@@ -287,7 +287,7 @@ fn main() -> Result<(), io::Error> {
                             app.last_input = 2;
                             app.active = true;
                             counter = 10;
-                            app.posun = 24;
+                            app.posun = 23;
                             app.poloha = 105
                         }
                     }
@@ -328,7 +328,7 @@ fn main() -> Result<(), io::Error> {
     Ok(())
 }
 
-fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // apk je kvuji me debilite spatne apk ma znamenat celkove struktury apk nema VUBEC nic spolecneho s app structem
+fn gen_a_check(apk: &mut Vec<MovableChar>, enemy: &mut u16) -> Option<MovableChar> {         // apk je kvuji me debilite spatne apk ma znamenat celkove struktury apk nema VUBEC nic spolecneho s app structem
     let mut rng = rand::thread_rng();
     let vyska: i16 = rng.gen_range(7..=30);
     let sirka: i16 = rng.gen_range(9..=60);
@@ -353,7 +353,7 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
                 door: (r(&mut rng), r(&mut rng), true, r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), 0, rng.gen_range(5..=40)),
                 door_use: (false, false, true, false),
-                enemy: gen_en(&x, &y, &vyska, &sirka),
+                enemy: gen_en(&x, &y, &vyska, &sirka, enemy),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.0 = true;
@@ -372,7 +372,7 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
                 door: (r(&mut rng), r(&mut rng), r(&mut rng), true),
                 hall_len: (rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40), 0),
                 door_use: (false, false, false, true),
-                enemy: gen_en(&x, &y, &vyska, &sirka),
+                enemy: gen_en(&x, &y, &vyska, &sirka, enemy),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.1 = true;
@@ -391,7 +391,7 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
                 door: (true, r(&mut rng), r(&mut rng), r(&mut rng)),
                 hall_len: (0, rng.gen_range(5..=40), rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (true, false, false, false),
-                enemy: gen_en(&x, &y, &vyska, &sirka),
+                enemy: gen_en(&x, &y, &vyska, &sirka, enemy),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.2 = true;
@@ -410,7 +410,7 @@ fn gen_a_check(apk: &mut Vec<MovableChar>) -> Option<MovableChar> {         // a
                 door: (r(&mut rng), true, r(&mut rng), r(&mut rng)),
                 hall_len: (rng.gen_range(5..=40), 0, rng.gen_range(5..=40), rng.gen_range(5..=40)),
                 door_use: (false, true, false, false),
-                enemy: gen_en(&x, &y, &vyska, &sirka),
+                enemy: gen_en(&x, &y, &vyska, &sirka, enemy),
             };
             if !apk.iter().any(|o| kolize(o, &nova)) {
                 apk[i].door_use.3 = true;
@@ -425,24 +425,25 @@ fn kolize(a: &MovableChar, b: &MovableChar) -> bool {
     let (bx1, by1, bx2, by2) = b.bounds();
     ax1 < bx2 && bx1 < ax2 && ay1 < by2 && by1 < ay2
 }
-fn gen_en(x: &i16, y: &i16, v: &i16, s: &i16) -> (i16, i16, char) {
+fn gen_en(x: &i16, y: &i16, v: &i16, s: &i16, enemy: &mut u16) -> (i16, i16, char) {
     let n_x = x + s - 1;
     let n_y = y + v - 1;
     let spawn: bool = rand::random();
     if spawn {
+        *enemy += 1;
         return (rand::thread_rng().gen_range(x + 1..=n_x),rand::thread_rng().gen_range(y + 1..=n_y), 'Z')
     }
     else {
         return (0,0,'P');
     }
 }
-fn counterr(counter: &mut u8, app: &mut App, rychlost: &u8, struk: &mut Vec<MovableChar> ) {
+fn counterr(counter: &mut u8, app: &mut App, rychlost: &u8, struk: &mut Vec<MovableChar>, enemy: &mut u16 ) {
     if *counter == 0 {
         if app.last_input == 0 {
-            if app.posun < 1 || app.zdi.contains(&(app.poloha, app.posun - 1, '#')) {
+            if app.posun < 13 || app.zdi.contains(&(app.poloha, app.posun - 1, '#')) {
                 app.active = false;
             } 
-            else if attack((app.poloha - app.x ,app.posun - 1 - app.y, 'Z'), struk ) {
+            else if attack((app.poloha - app.x ,app.posun - 1 - app.y, 'Z'), struk , enemy) {
                 app.active = false;
             }
             else {
@@ -450,30 +451,30 @@ fn counterr(counter: &mut u8, app: &mut App, rychlost: &u8, struk: &mut Vec<Mova
                 *counter = *rychlost
             }
         } else if app.last_input == 1 {
-            if app.posun > 200 || app.zdi.contains(&(app.posun + 1, app.poloha, '#')) {
+            if app.posun > 120 || app.zdi.contains(&(app.posun + 1, app.poloha, '#')) {
                 app.active = false
             } 
-            else if attack((app.posun + 1 - app.x, app.poloha - app.y, 'Z'), struk) {
+            else if attack((app.posun + 1 - app.x, app.poloha - app.y, 'Z'), struk, enemy) {
                 app.active = false;
             }else {
                 app.posun = app.posun + 1;
                 *counter = *rychlost
             }
         } else if app.last_input == 2 {
-            if app.posun > 42 || app.zdi.contains(&(app.poloha, app.posun + 1, '#')) {
+            if app.posun > 33 || app.zdi.contains(&(app.poloha, app.posun + 1, '#')) {
                 app.active = false;
             } 
-            else if attack((app.poloha - app.x , app.posun + 1 - app.y, 'Z'), struk) {
+            else if attack((app.poloha - app.x , app.posun + 1 - app.y, 'Z'), struk, enemy) {
                 app.active = false;
             }else {
                 app.posun = app.posun + 1;
                 *counter = *rychlost
             }
         } else if app.last_input == 3 {
-            if app.posun < 1 || app.zdi.contains(&(app.posun - 1, app.poloha, '#')) {
+            if app.posun < 90 || app.zdi.contains(&(app.posun - 1, app.poloha, '#')) {
                 app.active = false;
             } 
-            else if attack((app.posun - 1 - app.x, app.poloha - app.y, 'Z'), struk) {
+            else if attack((app.posun - 1 - app.x, app.poloha - app.y, 'Z'), struk, enemy) {
                 app.active = false;
             }else {
                 app.posun = app.posun - 1;
@@ -485,11 +486,12 @@ fn counterr(counter: &mut u8, app: &mut App, rychlost: &u8, struk: &mut Vec<Mova
     }
 }
 
-fn attack(poloha:(i16, i16, char), stru: &mut Vec<MovableChar>) -> bool {
+fn attack(poloha:(i16, i16, char), stru: &mut Vec<MovableChar>, enemy: &mut u16) -> bool {
     let mut nalez:bool = false;
     for i in 0..stru.len() {
         if stru[i].enemy == poloha {
             nalez = true;
+            *enemy -= 1;
             stru[i].enemy = (poloha.0, poloha.1, 'P');
             break;
         }
